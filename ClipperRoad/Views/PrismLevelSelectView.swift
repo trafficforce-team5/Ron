@@ -106,16 +106,12 @@ struct PrismLevelSelectView: View {
             }
         }
         .onAppear {
-            print("PrismLevelSelectView appeared")
-            print("Current worlds count: \(viewModel.worlds.count)")
-            print("Is loading: \(viewModel.isLoading)")
             viewModel.load()
             startEntryAnimations()
         }
         .onChange(of: showGame) { newValue in
             // Reload levels when returning from game
             if !newValue {
-                print("Returned from game, reloading levels...")
                 viewModel.load()
             }
         }

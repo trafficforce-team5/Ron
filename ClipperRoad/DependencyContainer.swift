@@ -10,14 +10,11 @@ class DependencyContainer: ObservableObject {
     // MARK: - Core Data Stack
     
     lazy var persistentContainer: NSPersistentContainer = {
-        print("Initializing CoreData container")
         let container = NSPersistentContainer(name: "ClipperRoad")
         container.loadPersistentStores { storeDescription, error in
             if let error = error as NSError? {
-                print("Core Data error: \(error), \(error.userInfo)")
                 fatalError("Core Data error: \(error), \(error.userInfo)")
             } else {
-                print("CoreData store loaded successfully: \(storeDescription)")
             }
         }
         return container
@@ -132,22 +129,17 @@ class DependencyContainer: ObservableObject {
     // MARK: - Setup
     
     private func setupInitialData() {
-        print("DependencyContainer.setupInitialData() called")
         
         // Ensure settings are initialized
         do {
             let settings = try settingsRepository.loadSettings()
-            print("Settings loaded: volume=\(settings.sfxVolume)")
         } catch {
-            print("Error loading settings: \(error)")
         }
         
         // Ensure progress is initialized
         do {
             let progress = try progressRepository.loadProgress()
-            print("Progress loaded in setup: \(progress.lastLevelId)")
         } catch {
-            print("Error loading progress in setup: \(error)")
         }
     }
     

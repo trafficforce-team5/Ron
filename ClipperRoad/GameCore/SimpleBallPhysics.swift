@@ -9,7 +9,8 @@ struct SimpleBallPhysics {
     static let baseSpeed: Double = 120.0 // pt/s - constant movement speed
     static let ballRadius: Double = 12.0 // pt - smaller for better movement
     static let damping: Double = 0.98 // Velocity damping per frame
-    static let smoothingFactor: Double = 0.15 // For position smoothing
+    static let smoothingFactor: Double = 0.25 // Increased for smoother movement
+    static let rotationMultiplier: Double = 0.05 // For ball rotation based on velocity
 }
 
 // MARK: - Simple Ball State
@@ -17,6 +18,8 @@ struct SimpleBallPhysics {
 class SimpleBallController: ObservableObject {
     
     @Published var ballPosition = CGPoint(x: 144, y: 192)
+    @Published var ballRotation: Double = 0 // For ball rotation animation
+    @Published var ballScale: Double = 1.0 // For bounce/squeeze effects
     @Published var collectedKeys: Set<String> = []
     
     private var velocity = CGVector(dx: 0, dy: 0)
@@ -28,6 +31,11 @@ class SimpleBallController: ObservableObject {
     // For smooth movement
     private var targetPosition = CGPoint(x: 144, y: 192)
     private var actualPosition = CGPoint(x: 144, y: 192)
+    
+    // For smooth animations
+    private var targetRotation: Double = 0
+    private var targetScale: Double = 1.0
+    private var rotationVelocity: Double = 0
     
     private var displayLink: CADisplayLink?
     
@@ -48,13 +56,20 @@ class SimpleBallController: ObservableObject {
     // MARK: - Control
     
     func startLevel(startPosition: CGPoint) {
-        print("SimpleBallController: Starting level at \(startPosition)")
         ballPosition = startPosition
         targetPosition = startPosition
         actualPosition = startPosition
         velocity = CGVector(dx: 0, dy: 0)
         currentGravity = CGVector(dx: 0, dy: 0)
         collectedKeys = []
+        
+        // Reset animation properties
+        ballRotation = 0
+        ballScale = 1.0
+        targetRotation = 0
+        targetScale = 1.0
+        rotationVelocity = 0
+        
         isActive = true
         resume()
     }
@@ -67,15 +82,9 @@ class SimpleBallController: ObservableObject {
             x: Double(level.finish.x * level.grid.tile + level.grid.tile/2),
             y: Double(level.finish.y * level.grid.tile + level.grid.tile/2)
         )
-        
-        print("Level set: \(level.levelId)")
-        print("Finish position: \(finishPosition!)")
-        print("Walls count: \(level.objects.walls.count)")
     }
     
     func setGravity(direction: GravityDirection) {
-        print("SimpleBallController: Setting gravity to (\(direction.x), \(direction.y))")
-        
         // Set new gravity direction
         currentGravity = CGVector(dx: direction.x, dy: direction.y)
         
@@ -83,8 +92,6 @@ class SimpleBallController: ObservableObject {
         let impulse = SimpleBallPhysics.baseSpeed * 0.5
         velocity.dx += direction.x * impulse
         velocity.dy += direction.y * impulse
-        
-        print("SimpleBallController: Velocity after gravity change: (\(velocity.dx), \(velocity.dy))")
     }
     
     func pause(_ paused: Bool) {
@@ -173,6 +180,9 @@ class SimpleBallController: ObservableObject {
                             newX = wallRect.minX - SimpleBallPhysics.ballRadius - 1
                         }
                         velocity.dx *= -0.7
+                        
+                        // Add bounce scale effect
+                        targetScale = 0.8
                     } else {
                         // Vertical collision
                         if dy > 0 {
@@ -181,9 +191,11 @@ class SimpleBallController: ObservableObject {
                             newY = wallRect.minY - SimpleBallPhysics.ballRadius - 1
                         }
                         velocity.dy *= -0.7
+                        
+                        // Add bounce scale effect
+                        targetScale = 0.8
                     }
                     
-                    print("Wall collision - side: \(px < py ? "horizontal" : "vertical"), new velocity: (\(velocity.dx), \(velocity.dy))")
                     break
                 }
             }
@@ -196,7 +208,6 @@ class SimpleBallController: ObservableObject {
                 )
                 let distance = sqrt(pow(newX - spikeCenter.x, 2) + pow(newY - spikeCenter.y, 2))
                 if distance < SimpleBallPhysics.ballRadius + 12 { // 12 is spike radius
-                    print("HIT SPIKE! Restarting level...")
                     SoundManager.shared.playSound(.death)
                     SoundManager.shared.playHaptic(.heavy)
                     DispatchQueue.main.async { [weak self] in
@@ -216,7 +227,6 @@ class SimpleBallController: ObservableObject {
                     )
                     let distance = sqrt(pow(newX - keyCenter.x, 2) + pow(newY - keyCenter.y, 2))
                     if distance < SimpleBallPhysics.ballRadius + 10 { // 10 is key radius
-                        print("COLLECTED KEY! Total keys: \(collectedKeys.count + 1)")
                         collectedKeys.insert(keyId)
                         SoundManager.shared.playSound(.keyCollected)
                         SoundManager.shared.playHaptic(.medium)
@@ -237,7 +247,6 @@ class SimpleBallController: ObservableObject {
                     // Check if we have enough keys
                     if collectedKeys.count >= door.requiredKeys {
                         // Door is open, no collision
-                        print("Door open, passing through")
                         SoundManager.shared.playSound(.doorOpen)
                     } else {
                         // Door is closed, treat as wall
@@ -259,6 +268,9 @@ class SimpleBallController: ObservableObject {
                                 newX = doorRect.minX - SimpleBallPhysics.ballRadius - 1
                             }
                             velocity.dx *= -0.7
+                            
+                            // Add bounce scale effect
+                            targetScale = 0.8
                         } else {
                             if dy > 0 {
                                 newY = doorRect.maxY + SimpleBallPhysics.ballRadius + 1
@@ -266,9 +278,11 @@ class SimpleBallController: ObservableObject {
                                 newY = doorRect.minY - SimpleBallPhysics.ballRadius - 1
                             }
                             velocity.dy *= -0.7
+                            
+                            // Add bounce scale effect
+                            targetScale = 0.8
                         }
                         
-                        print("Door collision - need \(door.requiredKeys) keys, have \(collectedKeys.count)")
                         break
                     }
                 }
@@ -283,9 +297,11 @@ class SimpleBallController: ObservableObject {
         // Bounce off screen bounds
         if newX != clampedX {
             velocity.dx *= -0.7 // Bounce with energy loss
+            targetScale = 0.8 // Add bounce effect
         }
         if newY != clampedY {
             velocity.dy *= -0.7 // Bounce with energy loss
+            targetScale = 0.8 // Add bounce effect
         }
         
         // Update actual position (physics position)
@@ -294,27 +310,35 @@ class SimpleBallController: ObservableObject {
         // Update target position for smooth interpolation
         targetPosition = actualPosition
         
+        // Calculate rotation based on velocity
+        let velocityMagnitude = sqrt(velocity.dx * velocity.dx + velocity.dy * velocity.dy)
+        rotationVelocity = velocityMagnitude * SimpleBallPhysics.rotationMultiplier
+        targetRotation += rotationVelocity
+        
         // Smooth interpolation for visual position
         let smoothX = ballPosition.x + (targetPosition.x - ballPosition.x) * SimpleBallPhysics.smoothingFactor
         let smoothY = ballPosition.y + (targetPosition.y - ballPosition.y) * SimpleBallPhysics.smoothingFactor
         ballPosition = CGPoint(x: smoothX, y: smoothY)
         
+        // Smooth interpolation for rotation
+        let rotationSmoothing = 0.3
+        ballRotation = ballRotation + (targetRotation - ballRotation) * rotationSmoothing
+        
+        // Smooth interpolation for scale with spring back to 1.0
+        let scaleSmoothing = 0.2
+        targetScale = targetScale + (1.0 - targetScale) * 0.1 // Spring back to normal size
+        ballScale = ballScale + (targetScale - ballScale) * scaleSmoothing
+        
         // Check finish using actual position for accuracy
         if let finish = finishPosition {
             let distance = sqrt(pow(actualPosition.x - finish.x, 2) + pow(actualPosition.y - finish.y, 2))
             if distance < 30 {
-                print("LEVEL COMPLETE!")
                 SoundManager.shared.playSound(.levelComplete)
                 SoundManager.shared.playHaptic(.heavy)
                 isActive = false
                 displayLink?.isPaused = true
                 onFinish?()
             }
-        }
-        
-        // Debug every 60 frames
-        if Int(CACurrentMediaTime() * 60) % 60 == 0 {
-            print("Ball update - Actual: (\(actualPosition.x), \(actualPosition.y)), Visual: (\(ballPosition.x), \(ballPosition.y)), Velocity: (\(velocity.dx), \(velocity.dy))")
         }
     }
     

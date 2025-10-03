@@ -185,11 +185,8 @@ struct PrismMainMenuView: View {
     
     
     private func playButtonTapped() {
-        print("playButtonTapped called")
-        print("Current showLevelSelect: \(showLevelSelect)")
         // Navigate to the last level or first uncompleted level
         showLevelSelect = true
-        print("Set showLevelSelect to: \(showLevelSelect)")
     }
 }
 

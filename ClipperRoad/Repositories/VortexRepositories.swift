@@ -54,7 +54,6 @@ class BundleLevelRepository: LevelDefinitionRepository {
     }
     
     func fetchLevels(inWorld world: Int) throws -> [LevelDefinition] {
-        print("fetchLevels for world \(world)")
         var levels: [LevelDefinition] = []
         
         for levelNum in 1...15 {
@@ -62,13 +61,10 @@ class BundleLevelRepository: LevelDefinitionRepository {
             do {
                 let level = try fetchLevel(id: levelId)
                 levels.append(level)
-                print("Loaded level \(levelId)")
             } catch {
-                print("Failed to load level \(levelId): \(error)")
             }
         }
         
-        print("Loaded \(levels.count) levels for world \(world)")
         return levels
     }
     
@@ -84,7 +80,6 @@ class BundleLevelRepository: LevelDefinitionRepository {
                 _ = try fetchLevel(id: nextId)
                 return nextId
             } catch {
-                print("Level \(nextId) not found, trying next world")
             }
         }
         
@@ -95,7 +90,6 @@ class BundleLevelRepository: LevelDefinitionRepository {
                 _ = try fetchLevel(id: nextWorldId)
                 return nextWorldId
             } catch {
-                print("Level \(nextWorldId) not found")
             }
         }
         
@@ -126,27 +120,21 @@ class CoreDataProgressRepository: ProgressRepository {
     }
     
     func loadProgress() throws -> PlayerProgressModel {
-        print("CoreDataProgressRepository.loadProgress() called")
         let request: NSFetchRequest<PlayerProgressEntity> = PlayerProgressEntity.fetchRequest()
         
         do {
             let results = try context.fetch(request)
-            print("Fetched \(results.count) progress entities")
             
             if let entity = results.first {
                 let model = entity.toModel()
-                print("Loaded existing progress: \(model.lastLevelId)")
                 return model
             } else {
                 // Create initial progress
-                print("No progress found, creating initial")
                 let initialProgress = PlayerProgressModel.initial
                 try saveProgress(initialProgress)
-                print("Initial progress created: \(initialProgress.lastLevelId)")
                 return initialProgress
             }
         } catch {
-            print("CoreData fetch error: \(error)")
             throw error
         }
     }

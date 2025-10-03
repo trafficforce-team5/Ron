@@ -52,32 +52,23 @@ class LevelSelectViewModel: ObservableObject {
     }
     
     func load() {
-        print("LevelSelectViewModel.load() called")
         isLoading = true
         
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else {
-                print("Self is nil in async block")
                 return
             }
             
             do {
-                print("Loading progress...")
                 let progress = try self.progressRepo.loadProgress()
-                print("Progress loaded: \(progress.lastLevelId)")
                 
-                print("Building world items...")
                 let worlds = self.buildWorldItems(progress: progress)
-                print("Built \(worlds.count) worlds")
                 
                 DispatchQueue.main.async { [weak self] in
                     self?.worlds = worlds
                     self?.isLoading = false
-                    print("Worlds set, isLoading = false")
                 }
             } catch {
-                print("Error loading: \(error)")
-                print("Error details: \(error.localizedDescription)")
                 DispatchQueue.main.async { [weak self] in
                     self?.isLoading = false
                 }
@@ -91,19 +82,16 @@ class LevelSelectViewModel: ObservableObject {
     }
     
     private func buildWorldItems(progress: PlayerProgressModel?) -> [WorldItem] {
-        print("buildWorldItems called with progress: \(progress != nil)")
         var worldItems: [WorldItem] = []
         
         // Use default progress if none provided
         let safeProgress = progress ?? PlayerProgressModel.initial
         
         for worldNum in 1...4 {
-            print("Building world \(worldNum)")
             let completion = getWorldCompletion(world: worldNum, progress: safeProgress)
             let isUnlocked = isWorldUnlocked(world: worldNum, progress: safeProgress)
             let levels = buildLevelItems(world: worldNum, progress: safeProgress)
             
-            print("World \(worldNum): completion=\(completion), unlocked=\(isUnlocked), levels=\(levels.count)")
             
             let worldItem = WorldItem(
                 id: worldNum,
@@ -117,7 +105,6 @@ class LevelSelectViewModel: ObservableObject {
             worldItems.append(worldItem)
         }
         
-        print("Built \(worldItems.count) world items")
         return worldItems
     }
     
@@ -146,7 +133,6 @@ class LevelSelectViewModel: ObservableObject {
     }
     
     private func buildLevelItems(world: Int, progress: PlayerProgressModel?) -> [LevelItem] {
-        print("buildLevelItems for world \(world)")
         var levelItems: [LevelItem] = []
         
         // First, try to load actual levels from bundle to see how many exist
@@ -188,7 +174,6 @@ class LevelSelectViewModel: ObservableObject {
             levelItems.append(levelItem)
         }
         
-        print("Built \(levelItems.count) level items for world \(world)")
         return levelItems
     }
     
@@ -267,12 +252,10 @@ class GameViewModel: ObservableObject {
     }
     
     func startLevel(levelId: String) {
-        print("GameViewModel.startLevel called with: \(levelId)")
         currentLevelId = levelId
         
         do {
             let context = try startUC.execute(levelId: levelId)
-            print("Level context created, starting simple ball...")
             
             // Calculate start position from level definition
             let startPos = CGPoint(
@@ -291,15 +274,12 @@ class GameViewModel: ObservableObject {
             
             // Start timer immediately
             startTimer()
-            print("Level started successfully with simple ball physics")
             
         } catch {
-            print("Failed to start level: \(error)")
         }
     }
     
     func onGravityChange(direction: GravityDirection) {
-        print("GameViewModel.onGravityChange called with direction: \(direction)")
         
         // Check input debounce
         do {
@@ -308,13 +288,11 @@ class GameViewModel: ObservableObject {
             let timeSinceLastInput = Date().timeIntervalSince(lastInputTime)
             
             if timeSinceLastInput < debounceInterval {
-                print("Input debounced: \(timeSinceLastInput)s < \(debounceInterval)s")
                 return
             }
             
             lastInputTime = Date()
         } catch {
-            print("Failed to load settings: \(error)")
         }
         
         // Play tap sound and haptic
@@ -330,7 +308,6 @@ class GameViewModel: ObservableObject {
         } else {
             moves += 1
         }
-        print("Move count: \(moves)")
     }
     
     func togglePause() {
@@ -345,7 +322,6 @@ class GameViewModel: ObservableObject {
     }
     
     func restart() {
-        print("GameViewModel.restart called")
         gameController.restart()
         
         // Restart ball controller
@@ -362,7 +338,6 @@ class GameViewModel: ObservableObject {
         showWinScreen = false
         winResult = nil
         startTimer()
-        print("Level restarted")
     }
     
     private func setupGameCallbacks() {
@@ -380,14 +355,12 @@ class GameViewModel: ObservableObject {
         
         ballController.onFinish = { [weak self] in
             DispatchQueue.main.async {
-                print("BallController triggered finish callback")
                 self?.onFinish()
             }
         }
         
         ballController.onDeath = { [weak self] in
             DispatchQueue.main.async {
-                print("BallController triggered death callback")
                 self?.onDeath()
             }
         }
@@ -400,21 +373,17 @@ class GameViewModel: ObservableObject {
     }
     
     private func onFirstMove() {
-        print("onFirstMove called")
         if !gameStarted {
             gameStarted = true
             moves = 1
             // Timer already started in startLevel
-            print("Game marked as started, moves = 1")
         } else {
             moves += 1
-            print("Move incremented to: \(moves)")
         }
     }
     
     private func onDeath() {
         deaths += 1
-        print("Death #\(deaths), restarting level...")
         restart()
     }
     
@@ -433,7 +402,6 @@ class GameViewModel: ObservableObject {
             winResult = result
             showWinScreen = true
         } catch {
-            print("Failed to complete level: \(error)")
         }
     }
     
@@ -490,7 +458,6 @@ class SettingsViewModel: ObservableObject {
             zoneArrowsEnabled = settings.zoneArrowsEnabled
             inputDebounceMs = settings.inputDebounceMs
         } catch {
-            print("Failed to load settings: \(error)")
         }
     }
     
@@ -498,7 +465,6 @@ class SettingsViewModel: ObservableObject {
         do {
             try updateUC.setSfxVolume(sfxVolume)
         } catch {
-            print("Failed to save SFX volume: \(error)")
         }
     }
     
@@ -506,7 +472,6 @@ class SettingsViewModel: ObservableObject {
         do {
             try updateUC.setHapticsEnabled(hapticsEnabled)
         } catch {
-            print("Failed to save haptics setting: \(error)")
         }
     }
     
@@ -514,7 +479,6 @@ class SettingsViewModel: ObservableObject {
         do {
             try updateUC.setZoneArrowsEnabled(zoneArrowsEnabled)
         } catch {
-            print("Failed to save zone arrows setting: \(error)")
         }
     }
     
@@ -522,7 +486,6 @@ class SettingsViewModel: ObservableObject {
         do {
             try updateUC.setInputDebounce(ms: inputDebounceMs)
         } catch {
-            print("Failed to save input debounce: \(error)")
         }
     }
     
@@ -530,7 +493,6 @@ class SettingsViewModel: ObservableObject {
         do {
             try resetUC.execute()
         } catch {
-            print("Failed to reset progress: \(error)")
         }
     }
     
@@ -574,7 +536,6 @@ class StatsViewModel: ObservableObject {
                 DispatchQueue.main.async {
                     self?.isLoading = false
                 }
-                print("Failed to load stats: \(error)")
             }
         }
     }

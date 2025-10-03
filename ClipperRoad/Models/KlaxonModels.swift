@@ -218,10 +218,6 @@ struct LevelRuntimeContext {
         self.openDoors = Set()
         self.activePlatforms = [:]
         
-        print("Level context initialized:")
-        print("Start position: (\(startPos.x), \(startPos.y))")
-        print("Initial gravity: (\(currentGravity.x), \(currentGravity.y))")
-        print("Initial velocity: (\(currentVelocity.x), \(currentVelocity.y))")
     }
 }
 

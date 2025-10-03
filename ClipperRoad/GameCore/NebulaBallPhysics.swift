@@ -85,9 +85,6 @@ class BallPhysicsEngine {
         
         // Debug every 60 frames (1 second)
         if Int(currentTime * 60) % 60 == 0 {
-            print("Physics step - Gravity: (\(context.currentGravity.x), \(context.currentGravity.y))")
-            print("Velocity: (\(context.currentVelocity.x), \(context.currentVelocity.y))")
-            print("Position: (\(context.currentBallPosition.x), \(context.currentBallPosition.y))")
         }
         
         // Update platform positions
@@ -121,7 +118,6 @@ class BallPhysicsEngine {
             let pushForce = 50.0 // Stronger push
             context.currentVelocity.x += context.currentGravity.x * pushForce
             context.currentVelocity.y += context.currentGravity.y * pushForce
-            print("Applied anti-stuck push: velocity now (\(context.currentVelocity.x), \(context.currentVelocity.y))")
         }
         
         // Check for collectibles and triggers
@@ -302,7 +298,6 @@ class BallPhysicsEngine {
         
         // Debug friction application
         if Int(context.currentVelocity.magnitude) != Int(context.currentVelocity.magnitude * frictionFactor) {
-            print("Friction applied: factor=\(frictionFactor), new velocity magnitude=\(context.currentVelocity.magnitude)")
         }
     }
     

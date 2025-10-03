@@ -23,7 +23,6 @@ class SoundManager {
             try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Failed to setup audio session: \(error)")
         }
     }
     
@@ -65,7 +64,6 @@ class SoundManager {
             player.prepareToPlay()
             return player
         } catch {
-            print("Failed to create audio player: \(error)")
             return nil
         }
     }
@@ -137,7 +135,6 @@ class SoundManager {
                 player.play()
             }
         } catch {
-            print("Failed to load settings for sound: \(error)")
         }
     }
     
@@ -159,7 +156,6 @@ class SoundManager {
                 generator.impactOccurred()
             }
         } catch {
-            print("Failed to load settings for haptic: \(error)")
         }
     }
 }

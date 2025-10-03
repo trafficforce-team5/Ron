@@ -35,7 +35,6 @@ struct PrismGameView: View {
                 
             GameAreaView(
                 onGravityChange: { direction in
-                    print("Gravity change requested: \(direction)")
                     viewModel.onGravityChange(direction: direction)
                 },
                 viewModel: viewModel
@@ -83,10 +82,8 @@ struct PrismGameView: View {
                     deaths: viewModel.deaths,
                     onNext: {
                         if let nextLevel = result.nextLevelId {
-                            print("Attempting to start next level: \(nextLevel)")
                             viewModel.startLevel(levelId: nextLevel)
                         } else {
-                            print("No next level available, dismissing")
                             dismiss()
                         }
                     },
@@ -101,7 +98,6 @@ struct PrismGameView: View {
         }
         .navigationBarHidden(true)
         .onAppear {
-            print("PrismGameView: Starting level \(levelId)")
             viewModel.startLevel(levelId: levelId)
         }
     }
@@ -206,7 +202,6 @@ struct GameAreaView: View {
             TouchZonesView(onGravityChange: onGravityChange)
         }
         .onAppear {
-            print("GameAreaView appeared")
             loadSettings()
         }
     }
@@ -216,7 +211,7 @@ struct GameAreaView: View {
             let settings = try DependencyContainer.shared.settingsRepository.loadSettings()
             showZoneIndicators = settings.zoneArrowsEnabled
         } catch {
-            print("Failed to load settings: \(error)")
+            // Failed to load settings, using defaults
         }
     }
 }
@@ -285,7 +280,6 @@ struct TouchZonesView: View {
                 .fill(Color.clear)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    print("TOP zone tapped - gravity UP")
                     onGravityChange(.up)
                 }
             
@@ -296,7 +290,6 @@ struct TouchZonesView: View {
                     .fill(Color.clear)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        print("LEFT zone tapped - gravity LEFT")
                         onGravityChange(.left)
                     }
                 
@@ -305,7 +298,6 @@ struct TouchZonesView: View {
                     .fill(Color.clear)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        print("RIGHT zone tapped - gravity RIGHT")
                         onGravityChange(.right)
                     }
             }
@@ -315,7 +307,6 @@ struct TouchZonesView: View {
                 .fill(Color.clear)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    print("BOTTOM zone tapped - gravity DOWN")
                     onGravityChange(.down)
                 }
         }
@@ -412,10 +403,6 @@ struct LevelObjectsView: View {
         Group {
             if let level = viewModel.currentLevel {
                 LevelContentView(level: level, screenSize: screenSize)
-                    .onAppear {
-                        print("LevelObjectsView: Level loaded - \(level.levelId), walls: \(level.objects.walls.count)")
-                        print("Screen size: \(screenSize.width)x\(screenSize.height)")
-                    }
             } else {
                 Text("Loading level...")
                     .foregroundColor(SpectrumColors.textOnColor)
@@ -552,6 +539,8 @@ struct PhysicsBallView: View {
         let scale = min(screenSize.width / levelSize.width, screenSize.height / levelSize.height)
         
         let ballPos = DependencyContainer.shared.ballController.ballPosition
+        let ballRotation = DependencyContainer.shared.ballController.ballRotation
+        let ballScale = DependencyContainer.shared.ballController.ballScale
         let scaledPos = CGPoint(x: ballPos.x * scale, y: ballPos.y * scale)
         
         return GeometryReader { geo in
@@ -565,6 +554,8 @@ struct PhysicsBallView: View {
                     )
                 )
                 .frame(width: 24 * scale, height: 24 * scale)
+                .scaleEffect(ballScale) // Add scale animation
+                .rotationEffect(.degrees(ballRotation)) // Add rotation animation
                 .position(scaledPos)
                 .shadow(
                     color: SpectrumShadow.GameObjects.color,
@@ -572,6 +563,8 @@ struct PhysicsBallView: View {
                     x: SpectrumShadow.GameObjects.x * scale,
                     y: SpectrumShadow.GameObjects.y * scale
                 )
+                .animation(.easeOut(duration: 0.1), value: ballScale) // Smooth scale animation
+                .animation(.linear(duration: 0.05), value: ballRotation) // Smooth rotation
         }
     }
 }

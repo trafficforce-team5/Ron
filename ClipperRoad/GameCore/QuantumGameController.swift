@@ -67,7 +67,6 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
     // MARK: - GameSceneControlling Implementation
     
     func build(level: LevelDefinition) {
-        print("QuantumGameController.build called for level: \(level.levelId)")
         context = LevelRuntimeContext(definition: level)
         gameTime = 0
         hasStarted = false
@@ -81,36 +80,28 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
             ctx.openDoors.removeAll()
             ctx.activePlatforms.removeAll()
             context = ctx
-            print("Physics state reset, ball at: (\(ctx.currentBallPosition.x), \(ctx.currentBallPosition.y))")
-            print("Initial gravity set to: (\(ctx.currentGravity.x), \(ctx.currentGravity.y))")
         }
         
         // Update published ball position
         updatePublishedBallPosition()
         
         resume()
-        print("Game controller resumed, ready for input")
     }
     
     func setGravity(_ direction: GravityDirection) {
-        print("QuantumGameController.setGravity called with: x=\(direction.x), y=\(direction.y)")
         
         guard context != nil else {
-            print("No context available")
             return
         }
         
         guard !isPaused else {
-            print("Game is paused, ignoring gravity change")
             return
         }
         
         let currentTime = gameTime
-        print("Current game time: \(currentTime), last change: \(lastGravityChangeTime)")
         
         // Check debounce
         if currentTime - lastGravityChangeTime < debounceInterval {
-            print("Debounce active, ignoring gravity change")
             return
         }
         
@@ -118,13 +109,11 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
         
         // First move callback
         if !hasStarted {
-            print("First move detected")
             hasStarted = true
             onFirstMove?()
         }
         
         // Update gravity directly in context
-        print("Setting gravity from (\(context!.currentGravity.x), \(context!.currentGravity.y)) to (\(direction.x), \(direction.y))")
         context!.currentGravity = direction
         
         // Anti-stuck mechanism: give immediate impulse in new direction
@@ -133,11 +122,9 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
             let impulse = 40.0
             context!.currentVelocity.x += direction.x * impulse
             context!.currentVelocity.y += direction.y * impulse
-            print("Applied immediate impulse to prevent sticking: velocity now (\(context!.currentVelocity.x), \(context!.currentVelocity.y))")
         }
         
         // Verify the change was applied
-        print("Gravity change verified: (\(context!.currentGravity.x), \(context!.currentGravity.y))")
         
         // Feedback
         playGravityChangeSound()
@@ -145,7 +132,6 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
             feedbackGenerator.impactOccurred()
         }
         
-        print("Gravity change completed")
     }
     
     func restart() {
@@ -188,11 +174,6 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
         
         // Debug every few seconds
         if Int(gameTime) % 3 == 0 && Int(gameTime * 10) % 10 == 0 {
-            print("Game loop running - time: \(gameTime)")
-            print("Ball position: (\(ctx.currentBallPosition.x), \(ctx.currentBallPosition.y))")
-            print("Ball velocity: (\(ctx.currentVelocity.x), \(ctx.currentVelocity.y))")
-            print("Current gravity: (\(ctx.currentGravity.x), \(ctx.currentGravity.y))")
-            print("Last gravity change time: \(lastGravityChangeTime)")
         }
         
         // Store previous state for collision detection
@@ -339,7 +320,6 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
             try AVAudioSession.sharedInstance().setCategory(.ambient)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Audio session setup failed: \(error)")
         }
     }
     
@@ -352,7 +332,6 @@ class QuantumGameController: ObservableObject, GameSceneControlling {
             hapticEngine = try CHHapticEngine()
             try hapticEngine?.start()
         } catch {
-            print("Haptic engine setup failed: \(error)")
         }
     }
     
