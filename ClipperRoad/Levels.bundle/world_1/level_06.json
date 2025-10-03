@@ -1,0 +1,42 @@
+{
+  "levelId": "W1-L06",
+  "goals": {
+    "silverMoves": 8,
+    "goldMoves": 5,
+    "goldTimeSec": 20
+  },
+  "grid": {
+    "tile": 48,
+    "width": 12,
+    "height": 20
+  },
+  "start": {
+    "x": 2,
+    "y": 2
+  },
+  "finish": {
+    "x": 9,
+    "y": 17,
+    "shape": "capsule"
+  },
+  "objects": {
+    "walls": [
+      {"x": 0, "y": 0, "w": 12, "h": 1},
+      {"x": 0, "y": 0, "w": 1, "h": 20},
+      {"x": 11, "y": 0, "w": 1, "h": 20},
+      {"x": 0, "y": 19, "w": 12, "h": 1},
+      {"x": 3, "y": 5, "w": 5, "h": 1},
+      {"x": 2, "y": 10, "w": 4, "h": 1},
+      {"x": 6, "y": 13, "w": 4, "h": 1}
+    ],
+    "spikes": [
+      {"x": 4, "y": 6, "dir": "up"},
+      {"x": 5, "y": 6, "dir": "up"},
+      {"x": 3, "y": 11, "dir": "up"}
+    ],
+    "platforms": [],
+    "portals": [],
+    "keys": [],
+    "doors": []
+  }
+}

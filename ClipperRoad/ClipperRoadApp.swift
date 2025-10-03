@@ -1,17 +1,23 @@
-//
-//  ClipperRoadApp.swift
-//  ClipperRoad
-//
-//  Created by Artur Zainulov on 02.10.2025.
-//
 
 import SwiftUI
 
 @main
 struct ClipperRoadApp: App {
+    
+    @StateObject private var dependencyContainer = DependencyContainer.shared
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            PrismMainMenuView(
+                viewModel: dependencyContainer.mainMenuViewModel
+            )
+            .environmentObject(dependencyContainer)
         }
+    }
+    
+    // MARK: - Scene Lifecycle
+    
+    func applicationWillTerminate() {
+        dependencyContainer.saveContext()
     }
 }
