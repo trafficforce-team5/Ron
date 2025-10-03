@@ -8,10 +8,12 @@ struct PrismGameView: View {
     @Environment(\.dismiss) private var dismiss
     
     let levelId: String
+    let onMainMenu: (() -> Void)?
     
-    init(viewModel: GameViewModel, levelId: String) {
+    init(viewModel: GameViewModel, levelId: String, onMainMenu: (() -> Void)? = nil) {
         self._viewModel = StateObject(wrappedValue: viewModel)
         self.levelId = levelId
+        self.onMainMenu = onMainMenu
     }
     
     var body: some View {
@@ -68,7 +70,11 @@ struct PrismGameView: View {
                         showPauseMenu = false
                     },
                     onMainMenu: {
-                        dismiss()
+                        if let onMainMenu = onMainMenu {
+                            onMainMenu()
+                        } else {
+                            dismiss()
+                        }
                     }
                 )
             }
@@ -91,7 +97,11 @@ struct PrismGameView: View {
                         viewModel.restart()
                     },
                     onMainMenu: {
-                        dismiss()
+                        if let onMainMenu = onMainMenu {
+                            onMainMenu()
+                        } else {
+                            dismiss()
+                        }
                     }
                 )
             }

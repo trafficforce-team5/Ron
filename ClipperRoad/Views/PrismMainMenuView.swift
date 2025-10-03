@@ -4,6 +4,7 @@ struct PrismMainMenuView: View {
     
     @StateObject private var viewModel: MainMenuViewModel
     @State private var showLevelSelect = false
+    @State private var showGame = false
     @State private var showSettings = false
     @State private var showHelp = false
     @State private var titleOpacity: Double = 0
@@ -117,6 +118,12 @@ struct PrismMainMenuView: View {
                     viewModel: DependencyContainer.shared.levelSelectViewModel
                 )
             }
+            .navigationDestination(isPresented: $showGame) {
+                PrismGameView(
+                    viewModel: DependencyContainer.shared.gameViewModel,
+                    levelId: viewModel.lastLevelId
+                )
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsSheetView()
             }
@@ -185,8 +192,8 @@ struct PrismMainMenuView: View {
     
     
     private func playButtonTapped() {
-        // Navigate to the last level or first uncompleted level
-        showLevelSelect = true
+        // Navigate directly to the current active level
+        showGame = true
     }
 }
 

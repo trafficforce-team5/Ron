@@ -8,6 +8,8 @@ struct PrismLevelSelectView: View {
     @State private var backgroundParticleOffset: CGFloat = 0
     @State private var contentOpacity: Double = 0
     @State private var titleScale: CGFloat = 0.8
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) var presentationMode
     
     init(viewModel: LevelSelectViewModel) {
         self._viewModel = StateObject(wrappedValue: viewModel)
@@ -101,7 +103,14 @@ struct PrismLevelSelectView: View {
             if let levelId = selectedLevelId {
                 PrismGameView(
                     viewModel: DependencyContainer.shared.gameViewModel,
-                    levelId: levelId
+                    levelId: levelId,
+                    onMainMenu: {
+                        // Force close both game and level select screens
+                        showGame = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            presentationMode.wrappedValue.dismiss()
+                        }
+                    }
                 )
             }
         }
@@ -343,7 +352,7 @@ struct ModernWorldTabsView: View {
                         isSelected: selectedWorld == index,
                         onTap: {
                             withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
-                                onWorldSelected(index)
+                            onWorldSelected(index)
                             }
                         }
                     )
@@ -506,7 +515,7 @@ struct ModernWorldProgressView: View {
                 HStack(spacing: 8) {
                     Text("Progress")
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
-                        .foregroundColor(SpectrumColors.textOnColor)
+                    .foregroundColor(SpectrumColors.textOnColor)
                     
                     Text("\(world.completion)/\(world.totalLevels)")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -519,9 +528,9 @@ struct ModernWorldProgressView: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(SpectrumColors.accentYellow)
                     
-                    Text("Gold: \(goldCount)")
+                Text("Gold: \(goldCount)")
                         .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundColor(SpectrumColors.accentYellow)
+                    .foregroundColor(SpectrumColors.accentYellow)
                 }
             }
             
@@ -635,7 +644,7 @@ struct ModernLevelGridView: View {
 }
 
 // MARK: - Modern Level Button
-
+    
 struct ModernLevelButtonView: View {
     let level: LevelItem
     let isWorldUnlocked: Bool
@@ -907,30 +916,30 @@ struct ModernBackButton: View {
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(
-                        LinearGradient(
-                            colors: [
+                        .fill(
+                            LinearGradient(
+                                colors: [
                                 Color.white.opacity(0.2),
                                 Color.white.opacity(0.1)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
-                    )
-                    .overlay(
+                        .overlay(
                         RoundedRectangle(cornerRadius: 16)
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        SpectrumColors.brandRed.opacity(0.6),
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [
+                                            SpectrumColors.brandRed.opacity(0.6),
                                         SpectrumColors.accentYellow.opacity(0.4)
-                                    ],
+                                        ],
                                     startPoint: .leading,
                                     endPoint: .trailing
-                                ),
+                                    ),
                                 lineWidth: 2
-                            )
-                    )
+                                )
+                        )
             )
             .shadow(
                 color: SpectrumColors.brandRed.opacity(0.3),

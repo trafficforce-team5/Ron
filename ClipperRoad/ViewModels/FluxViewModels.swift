@@ -272,7 +272,8 @@ class GameViewModel: ObservableObject {
             showWinScreen = false
             winResult = nil
             
-            // Start timer immediately
+            // Starting a new level should always reset pause state and start timer
+            paused = false
             startTimer()
             
         } catch {
@@ -316,7 +317,8 @@ class GameViewModel: ObservableObject {
         
         if paused {
             stopTimer()
-        } else if gameStarted {
+        } else {
+            // Always restart timer when resuming, regardless of gameStarted state
             startTimer()
         }
     }
@@ -337,6 +339,9 @@ class GameViewModel: ObservableObject {
         resetMetrics()
         showWinScreen = false
         winResult = nil
+        
+        // Restart should always unpause and start timer
+        paused = false
         startTimer()
     }
     
