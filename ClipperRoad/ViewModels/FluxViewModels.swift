@@ -206,8 +206,24 @@ class LevelSelectViewModel: ObservableObject {
             }
         }
         
-        // For other worlds, check if world is unlocked
-        return isWorldUnlocked(world: world, progress: progress)
+        // For other worlds, check if world is unlocked AND if it's the first level
+        // Only the first level of each world should be unlocked when the world becomes available
+        if isWorldUnlocked(world: world, progress: progress) {
+            if level == 1 {
+                return true // First level of unlocked world is always available
+            } else {
+                // Other levels unlock sequentially within the world
+                let previousLevelId = "W\(world)-L\(String(format: "%02d", level - 1))"
+                do {
+                    let result = try progressRepo.fetchResult(levelId: previousLevelId)
+                    return result != nil
+                } catch {
+                    return false
+                }
+            }
+        }
+        
+        return false
     }
 }
 

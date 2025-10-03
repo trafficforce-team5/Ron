@@ -9,6 +9,7 @@ struct SimpleBallPhysics {
     static let baseSpeed: Double = 120.0 // pt/s - constant movement speed
     static let ballRadius: Double = 12.0 // pt - smaller for better movement
     static let damping: Double = 0.98 // Velocity damping per frame
+    static let smoothingFactor: Double = 0.15 // For position smoothing
 }
 
 // MARK: - Simple Ball State
@@ -23,6 +24,10 @@ class SimpleBallController: ObservableObject {
     private var isActive = false
     private var currentLevel: LevelDefinition?
     private var finishPosition: CGPoint?
+    
+    // For smooth movement
+    private var targetPosition = CGPoint(x: 144, y: 192)
+    private var actualPosition = CGPoint(x: 144, y: 192)
     
     private var displayLink: CADisplayLink?
     
@@ -45,6 +50,8 @@ class SimpleBallController: ObservableObject {
     func startLevel(startPosition: CGPoint) {
         print("SimpleBallController: Starting level at \(startPosition)")
         ballPosition = startPosition
+        targetPosition = startPosition
+        actualPosition = startPosition
         velocity = CGVector(dx: 0, dy: 0)
         currentGravity = CGVector(dx: 0, dy: 0)
         collectedKeys = []
@@ -123,8 +130,8 @@ class SimpleBallController: ObservableObject {
         
         // Update position
         let deltaTime = 1.0 / 60.0 // Assume 60 FPS
-        var newX = ballPosition.x + velocity.dx * deltaTime
-        var newY = ballPosition.y + velocity.dy * deltaTime
+        var newX = actualPosition.x + velocity.dx * deltaTime
+        var newY = actualPosition.y + velocity.dy * deltaTime
         
         // Check collisions with level objects
         if let level = currentLevel {
@@ -281,11 +288,20 @@ class SimpleBallController: ObservableObject {
             velocity.dy *= -0.7 // Bounce with energy loss
         }
         
-        ballPosition = CGPoint(x: clampedX, y: clampedY)
+        // Update actual position (physics position)
+        actualPosition = CGPoint(x: clampedX, y: clampedY)
         
-        // Check finish
+        // Update target position for smooth interpolation
+        targetPosition = actualPosition
+        
+        // Smooth interpolation for visual position
+        let smoothX = ballPosition.x + (targetPosition.x - ballPosition.x) * SimpleBallPhysics.smoothingFactor
+        let smoothY = ballPosition.y + (targetPosition.y - ballPosition.y) * SimpleBallPhysics.smoothingFactor
+        ballPosition = CGPoint(x: smoothX, y: smoothY)
+        
+        // Check finish using actual position for accuracy
         if let finish = finishPosition {
-            let distance = sqrt(pow(ballPosition.x - finish.x, 2) + pow(ballPosition.y - finish.y, 2))
+            let distance = sqrt(pow(actualPosition.x - finish.x, 2) + pow(actualPosition.y - finish.y, 2))
             if distance < 30 {
                 print("LEVEL COMPLETE!")
                 SoundManager.shared.playSound(.levelComplete)
@@ -298,7 +314,7 @@ class SimpleBallController: ObservableObject {
         
         // Debug every 60 frames
         if Int(CACurrentMediaTime() * 60) % 60 == 0 {
-            print("Ball update - Position: (\(ballPosition.x), \(ballPosition.y)), Velocity: (\(velocity.dx), \(velocity.dy)), Gravity: (\(currentGravity.dx), \(currentGravity.dy))")
+            print("Ball update - Actual: (\(actualPosition.x), \(actualPosition.y)), Visual: (\(ballPosition.x), \(ballPosition.y)), Velocity: (\(velocity.dx), \(velocity.dy))")
         }
     }
     

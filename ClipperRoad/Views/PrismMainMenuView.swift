@@ -6,6 +6,9 @@ struct PrismMainMenuView: View {
     @State private var showLevelSelect = false
     @State private var showSettings = false
     @State private var showHelp = false
+    @State private var titleOpacity: Double = 0
+    @State private var buttonsOffset: CGFloat = 50
+    @State private var backgroundParticleOffset: CGFloat = 0
     
     init(viewModel: MainMenuViewModel) {
         self._viewModel = StateObject(wrappedValue: viewModel)
@@ -14,80 +17,95 @@ struct PrismMainMenuView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // Background gradient
-                SpectrumColors.backgroundGradient
-                    .ignoresSafeArea()
+                // Enhanced background with animated particles
+                enhancedBackground
                 
-                VStack(spacing: SpectrumLayout.Spacing.xl) {
-                    Spacer()
+                VStack(spacing: 0) {
+                    Spacer(minLength: 60)
                     
-                    // Logo and title
-                    VStack(spacing: SpectrumLayout.Spacing.md) {
-                        // Animated ball logo
-                        BallLogoView()
+                    // Logo and title section
+                    VStack(spacing: SpectrumLayout.Spacing.xl) {
+                        // Enhanced animated ball logo
+                        EnhancedBallLogoView()
                         
-                        Text("ClipperRoad: Of Line")
-                            .font(SpectrumTypography.titleStyle)
-                            .foregroundColor(SpectrumColors.brandRed)
-                            .multilineTextAlignment(.center)
+                        // Animated title with gradient text
+                        VStack(spacing: SpectrumLayout.Spacing.sm) {
+                            Text("ClipperRoad")
+                                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                                .foregroundStyle(
+                                    LinearGradient(
+                                        colors: [
+                                            Color(red: 0.8, green: 0.6, blue: 0.7), // Мягкий розово-лиловый
+                                            Color(red: 0.7, green: 0.8, blue: 0.9), // Нежно-голубой
+                                            Color(red: 0.8, green: 0.7, blue: 0.8)  // Светло-фиолетовый
+                                        ],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
+                                .opacity(titleOpacity)
+                            
+                            Text("Of Line")
+                                .font(.system(size: 18, weight: .regular, design: .rounded))
+                                .foregroundColor(Color(red: 0.6, green: 0.7, blue: 0.8).opacity(0.8))
+                                .opacity(titleOpacity)
+                        }
                     }
                     
-                    Spacer()
+                    Spacer(minLength: 80)
                     
-                    // Main menu buttons
-                    VStack(spacing: SpectrumLayout.Spacing.lg) {
-                        
-                        // Play button
-                        Button(action: {
-                            print("Play button tapped")
-                            playButtonTapped()
-                        }) {
-                            Text("Play")
-                        }
-                        .spectrumButton()
-                        .frame(maxWidth: 280)
+                    // Enhanced main menu buttons
+                    VStack(spacing: SpectrumLayout.Spacing.md) {
+                        // Play button - most prominent
+                        ModernButton(
+                            title: "🚀 Start Playing",
+                            style: .primary,
+                            action: { playButtonTapped() }
+                        )
                         
                         // Levels button
-                        Button(action: {
-                            print("Levels button tapped")
-                            showLevelSelect = true
-                        }) {
-                            Text("Levels")
-                        }
-                        .spectrumButton()
-                        .frame(maxWidth: 280)
+                        ModernButton(
+                            title: "🗺️ Levels",
+                            style: .tertiary,
+                            action: { showLevelSelect = true }
+                        )
                         
                         // Settings button
-                        Button(action: {
-                            print("Settings button tapped")
-                            showSettings = true
-                        }) {
-                            Text("Settings")
-                        }
-                        .spectrumButton(style: .secondary)
-                        .frame(maxWidth: 280)
+                        ModernButton(
+                            title: "⚙️ Settings",
+                            style: .tertiary,
+                            action: { showSettings = true }
+                        )
                     }
+                    .offset(y: buttonsOffset)
+                    .opacity(buttonsOffset == 0 ? 1 : 0)
                     
-                    Spacer()
+                    Spacer(minLength: 60)
                     
-                    // Help and version
+                    // Enhanced footer
                     HStack {
-                        Button("? Help") {
-                            showHelp = true
+                        Button(action: { showHelp = true }) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "questionmark.circle.fill")
+                                Text("Help")
+                            }
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(SpectrumColors.textOnColor.opacity(0.7))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(.ultraThinMaterial, in: Capsule())
                         }
-                        .font(SpectrumTypography.captionStyle)
-                        .foregroundColor(SpectrumColors.strokeLight)
                         
                         Spacer()
                         
                         Text("v1.0.0")
-                            .font(SpectrumTypography.captionStyle)
-                            .foregroundColor(SpectrumColors.strokeLight)
+                            .font(.system(size: 14, weight: .medium, design: .monospaced))
+                            .foregroundColor(SpectrumColors.textOnColor.opacity(0.5))
                     }
                     .padding(.horizontal, SpectrumLayout.Spacing.lg)
                     .padding(.bottom, SpectrumLayout.bottomSafeOffset)
                 }
-                .padding(.horizontal, SpectrumLayout.Spacing.lg)
                 
                 // Loading overlay
                 if viewModel.isLoading {
@@ -107,7 +125,61 @@ struct PrismMainMenuView: View {
             }
             .onAppear {
                 viewModel.onAppear()
+                startEntryAnimations()
             }
+        }
+    }
+    
+    // MARK: - Enhanced Background
+    
+    private var enhancedBackground: some View {
+        ZStack {
+            // Base gradient
+            SpectrumColors.backgroundGradient
+                .ignoresSafeArea()
+            
+            // Animated floating particles
+            ForEach(0..<8, id: \.self) { index in
+                Circle()
+                    .fill(SpectrumColors.accentYellow.opacity(0.1))
+                    .frame(width: CGFloat.random(in: 20...40))
+                    .position(
+                        x: CGFloat.random(in: 50...350),
+                        y: CGFloat.random(in: 100...700) + backgroundParticleOffset
+                    )
+                    .blur(radius: 2)
+            }
+            
+            // Subtle overlay gradient
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    SpectrumColors.strokeDark.opacity(0.1),
+                    Color.clear
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+        }
+        .onAppear {
+            withAnimation(.linear(duration: 20).repeatForever(autoreverses: false)) {
+                backgroundParticleOffset = -800
+            }
+        }
+    }
+    
+    // MARK: - Entry Animations
+    
+    private func startEntryAnimations() {
+        // Title fade in
+        withAnimation(.easeOut(duration: 1.0).delay(0.5)) {
+            titleOpacity = 1.0
+        }
+        
+        // Buttons slide up
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.8).delay(1.0)) {
+            buttonsOffset = 0
         }
     }
     
@@ -121,73 +193,264 @@ struct PrismMainMenuView: View {
     }
 }
 
-// MARK: - Ball Logo Animation
+// MARK: - Enhanced Ball Logo Animation
 
-struct BallLogoView: View {
+struct EnhancedBallLogoView: View {
     
     @State private var ballOffset: CGFloat = -100
     @State private var ballRotation: Double = 0
     @State private var showGlow = false
+    @State private var portalScale: CGFloat = 1.0
+    @State private var orbitalRotation: Double = 0
     
     var body: some View {
         ZStack {
-            // Portal effect background
-            Circle()
-                .fill(SpectrumColors.accentYellow.opacity(showGlow ? 0.3 : 0.1))
-                .frame(width: 120, height: 120)
-                .scaleEffect(showGlow ? 1.2 : 1.0)
-                .blur(radius: showGlow ? 8 : 4)
-                .animation(
-                    Animation.easeInOut(duration: 2.0).repeatForever(autoreverses: true),
-                    value: showGlow
-                )
+            // Multi-layered portal effect
+            ForEach(0..<3, id: \.self) { layer in
+                Circle()
+                    .stroke(
+                        AngularGradient(
+                            colors: [
+                                SpectrumColors.accentYellow.opacity(0.6),
+                                SpectrumColors.brandRed.opacity(0.4),
+                                SpectrumColors.accentYellow.opacity(0.6)
+                            ],
+                            center: .center
+                        ),
+                        lineWidth: 2
+                    )
+                    .frame(width: 120 + CGFloat(layer * 20))
+                    .scaleEffect(portalScale + CGFloat(layer) * 0.1)
+                    .rotationEffect(.degrees(orbitalRotation + Double(layer * 120)))
+                    .opacity(0.7 - Double(layer) * 0.2)
+                    .blur(radius: CGFloat(layer + 1))
+            }
             
-            // Ball
+            // Central glow effect
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color.white, SpectrumColors.strokeLight],
-                        center: .topLeading,
-                        startRadius: 5,
-                        endRadius: 30
+                        colors: [
+                            SpectrumColors.accentYellow.opacity(0.4),
+                            SpectrumColors.brandRed.opacity(0.2),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 10,
+                        endRadius: 80
                     )
                 )
-                .frame(width: 48, height: 48)
-                .shadow(
-                    color: SpectrumShadow.GameObjects.color,
-                    radius: SpectrumShadow.GameObjects.radius,
-                    x: SpectrumShadow.GameObjects.x,
-                    y: SpectrumShadow.GameObjects.y
-                )
-                .offset(y: ballOffset)
-                .rotationEffect(.degrees(ballRotation))
+                .frame(width: 160, height: 160)
+                .scaleEffect(showGlow ? 1.2 : 0.8)
+                .blur(radius: 8)
+            
+            // Enhanced ball with multiple layers
+            ZStack {
+                // Ball shadow
+                Circle()
+                    .fill(Color.black.opacity(0.3))
+                    .frame(width: 52, height: 52)
+                    .offset(x: 2, y: 4)
+                    .blur(radius: 4)
+                
+                // Main ball
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color.white,
+                                SpectrumColors.strokeLight.opacity(0.9),
+                                SpectrumColors.bgSecondary.opacity(0.6)
+                            ],
+                            center: .topLeading,
+                            startRadius: 5,
+                            endRadius: 35
+                        )
+                    )
+                    .frame(width: 48, height: 48)
+                
+                // Ball highlight
+                Circle()
+                    .fill(Color.white.opacity(0.8))
+                    .frame(width: 12, height: 12)
+                    .offset(x: -8, y: -8)
+                    .blur(radius: 1)
+            }
+            .offset(y: ballOffset)
+            .rotationEffect(.degrees(ballRotation))
+            .shadow(
+                color: SpectrumColors.accentYellow.opacity(0.5),
+                radius: showGlow ? 12 : 6,
+                x: 0,
+                y: 0
+            )
         }
         .onAppear {
-            startLogoAnimation()
+            startEnhancedLogoAnimation()
         }
     }
     
-    private func startLogoAnimation() {
-        // Initial drop animation
+    private func startEnhancedLogoAnimation() {
+        // Initial dramatic drop
         withAnimation(.easeOut(duration: 0.8)) {
             ballOffset = 0
-            ballRotation = 360
+            ballRotation = 720 // Double spin
         }
         
-        // Glow effect
+        // Portal activation
+        withAnimation(.easeInOut(duration: 0.5).delay(0.3)) {
+            portalScale = 1.1
+        }
+        
+        // Glow activation
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            showGlow = true
+            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                showGlow = true
+            }
         }
         
-        // Continuous gentle bounce
+        // Continuous orbital rotation
+        withAnimation(.linear(duration: 8.0).repeatForever(autoreverses: false)) {
+            orbitalRotation = 360
+        }
+        
+        // Gentle floating animation
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            withAnimation(
-                Animation.easeInOut(duration: 2.0).repeatForever(autoreverses: true)
-            ) {
-                ballOffset = -8
+            withAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true)) {
+                ballOffset = -12
+                portalScale = 0.95
             }
         }
     }
+}
+
+// MARK: - Modern Button Component
+
+struct ModernButton: View {
+    let title: String
+    let style: ModernButtonStyle
+    let action: () -> Void
+    
+    @State private var isPressed = false
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white)
+                
+                if style == .primary {
+                    Image(systemName: "arrow.right.circle.fill")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(backgroundGradient)
+            .clipShape(RoundedRectangle(cornerRadius: 28))
+            .overlay(
+                RoundedRectangle(cornerRadius: 28)
+                    .stroke(borderGradient, lineWidth: 1)
+            )
+            .shadow(
+                color: shadowColor,
+                radius: isPressed ? 4 : 8,
+                x: 0,
+                y: isPressed ? 2 : 4
+            )
+            .scaleEffect(isPressed ? 0.96 : 1.0)
+        }
+        .frame(maxWidth: 300)
+        .buttonStyle(PlainButtonStyle())
+        .onLongPressGesture(minimumDuration: 0, maximumDistance: .infinity, pressing: { pressing in
+            withAnimation(.easeInOut(duration: 0.15)) {
+                isPressed = pressing
+            }
+        }, perform: {})
+    }
+    
+    private var backgroundGradient: LinearGradient {
+        switch style {
+        case .primary:
+            return LinearGradient(
+                colors: [
+                    Color.red.opacity(0.8), // Красный
+                    Color.red.opacity(0.6)  // Более темный красный
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        case .secondary:
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.8, green: 0.9, blue: 0.8).opacity(0.8), // Мягкий мятный
+                    Color(red: 0.9, green: 0.8, blue: 0.7).opacity(0.6)  // Нежно-персиковый
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        case .tertiary:
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.9, green: 0.8, blue: 0.8).opacity(0.15), // Светло-розовый
+                    Color(red: 0.8, green: 0.8, blue: 0.9).opacity(0.05)  // Светло-лиловый
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+    
+    private var borderGradient: LinearGradient {
+        switch style {
+        case .primary:
+            return LinearGradient(
+                colors: [
+                    Color.orange.opacity(0.6), // Оранжевая граница для красной кнопки
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        case .secondary:
+            return LinearGradient(
+                colors: [
+                    SpectrumColors.strokeLight.opacity(0.4),
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        case .tertiary:
+            return LinearGradient(
+                colors: [
+                    SpectrumColors.strokeLight.opacity(0.3),
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+    
+    private var shadowColor: Color {
+        switch style {
+        case .primary:
+            return SpectrumColors.brandRed.opacity(0.4)
+        case .secondary:
+            return SpectrumColors.bgSecondary.opacity(0.3)
+        case .tertiary:
+            return Color.black.opacity(0.2)
+        }
+    }
+}
+
+enum ModernButtonStyle {
+    case primary
+    case secondary
+    case tertiary
 }
 
 // MARK: - Loading Overlay
