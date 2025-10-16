@@ -160,7 +160,7 @@ struct SpectrumLayout {
     // MARK: - Safe Areas
     
     /// Bottom safe area consideration for Home Indicator
-    static let bottomSafeOffset: CGFloat = 20
+    static let bottomSafeOffset: CGFloat = 58
     
     /// Top safe area for Dynamic Island/Notch
     static let topSafeOffset: CGFloat = 20
